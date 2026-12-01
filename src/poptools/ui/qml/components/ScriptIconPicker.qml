@@ -72,29 +72,30 @@ PrimaryButton {
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-            delegate: Rectangle {
+            delegate: Item {
                 id: iconChoice
                 required property string modelData
                 width: 44
                 height: 40
-                radius: Theme.radiusSmall
-                color: root.selectedIcon === modelData
-                    ? _visualPalette.primaryContainer
-                    : (choiceMouse.containsMouse
-                        ? _visualPalette.surfaceContainerHigh : "transparent")
-
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    icon: iconChoice.modelData
-                    iconSize: 25
-                    color: root.selectedIcon === iconChoice.modelData
-                        ? _visualPalette.primary : _visualPalette.textSecondary
-                }
-
                 HoverTips {
-                    visible: choiceMouse.containsMouse
+                    hovered: choiceMouse.containsMouse
+                    activationSource: choiceMouse
                     text: iconChoice.modelData
-                    delay: 350
+                    background: Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radiusSmall
+                        color: root.selectedIcon === modelData
+                            ? _visualPalette.primaryContainer
+                            : (choiceMouse.containsMouse
+                                ? _visualPalette.surfaceContainerHigh : "transparent")
+                    }
+                    foreground: MaterialIcon {
+                        anchors.centerIn: parent
+                        icon: iconChoice.modelData
+                        iconSize: 25
+                        color: root.selectedIcon === iconChoice.modelData
+                            ? _visualPalette.primary : _visualPalette.textSecondary
+                    }
                 }
 
                 MouseArea {

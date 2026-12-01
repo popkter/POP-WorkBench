@@ -2,14 +2,14 @@ import json
 
 import pytest
 from PySide6.QtCore import QMetaObject, QObject, QPoint, Qt, QUrl, Slot
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFontDatabase
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 
 from poptools.infrastructure.config_store import ConfigStore
 from poptools.infrastructure.theme_catalog import ThemeCatalog
-from poptools.paths import AppPaths, package_root
+from poptools.paths import AppPaths, package_root, resource_path
 
 
 def test_glass_catalog_and_independent_mode_persist(tmp_path):
@@ -27,6 +27,108 @@ def test_glass_catalog_and_independent_mode_persist(tmp_path):
         reloaded = ConfigStore(AppPaths(tmp_path))
         assert reloaded.theme_mode() == mode
         assert reloaded.theme_style() == "glass"
+
+
+@pytest.mark.gui
+def test_light_glass_caption_actions_distinguish_hover_press_and_selection(qapp, qtbot):
+    assert QFontDatabase.addApplicationFont(
+        str(resource_path("fonts", "MaterialIconsRound-Regular.otf"))) >= 0
+    engine = QQmlEngine()
+    component = QQmlComponent(engine)
+    component.setData(b'''
+import QtQuick
+import QtQuick.Controls
+import "components"
+import "theme"
+
+ApplicationWindow {
+    id: host
+    width: 1000; height: 180; visible: true; color: "white"
+    property real titleBarHeight: 40
+    property int captionControlWidth: 47
+    property bool modernCaptionControls: true
+    property var chromeController: null
+    property rect titleBarActionsRect
+    property int captionHovered: -1
+    property int captionPressed: -1
+    property bool videoMode: false
+    Binding { target: Theme; property: "glassMode"; value: true }
+    QtObject {
+        id: video
+        property bool loaded: false
+        property bool busy: false
+        property bool previewOptimizing: false
+        property bool listVisible: false
+        property string fileName: "Video"
+        property var playlist: []
+        property var resolutionOptions: []
+        function toggleList() { listVisible = !listVisible }
+    }
+    WindowTitleBar {
+        hostWindow: host
+        width: parent.width; height: host.titleBarHeight
+        scriptActionsVisible: !host.videoMode
+        videoActionsVisible: host.videoMode
+        videoController: video
+    }
+    GlassListHighlight {
+        objectName: "selectedRowReference"
+        x: 40; y: 80; width: 110; height: Theme.captionActionHeight
+        cornerRadius: Theme.radiusTiny
+        selected: true
+    }
+}
+''', QUrl.fromLocalFile(str(package_root() / "ui/qml/CaptionActionHarness.qml")))
+    window = component.create()
+    try:
+        assert isinstance(window, QQuickWindow), [error.toString() for error in component.errors()]
+        assert QTest.qWaitForWindowExposed(window)
+        import_button = window.findChild(QQuickItem, "titleBarImportScript")
+        playlist_button = window.findChild(QQuickItem, "videoPlaylistButton")
+        reference = window.findChild(QQuickItem, "selectedRowReference")
+
+        def center(item):
+            return item.mapToItem(window.contentItem(), item.boundingRect().center()).toPoint()
+
+        def sample(item, x):
+            point = item.mapToItem(window.contentItem(), x, item.height() / 2)
+            frame = window.grabWindow()
+            dpr = frame.devicePixelRatio()
+            return frame.pixelColor(round(point.x() * dpr), round(point.y() * dpr))
+
+        def matches_selected_row(item):
+            return _contrast(sample(item, 6), sample(reference, 6)) <= 1.04
+
+        outside = QPoint(700, 130)
+        QTest.mouseMove(window, outside)
+        assert sample(import_button, 6) == QColor("white")
+        assert _contrast(sample(reference, 6), QColor("white")) >= 1.15
+        QTest.mouseMove(window, center(import_button))
+        qtbot.waitUntil(lambda: matches_selected_row(import_button))
+        assert _contrast(sample(import_button, 0), sample(import_button, 6)) >= 1.1
+        hover_fill = sample(import_button, 6)
+        QTest.mousePress(window, Qt.LeftButton, pos=center(import_button))
+        qtbot.waitUntil(lambda: _contrast(sample(import_button, 6), hover_fill) >= 1.06)
+        QTest.mouseRelease(window, Qt.LeftButton, pos=center(import_button))
+
+        window.setProperty("videoMode", True)
+        QTest.mouseMove(window, outside)
+        qtbot.waitUntil(lambda: playlist_button.isVisible() and playlist_button.width() > 20)
+        assert QMetaObject.invokeMethod(playlist_button, "clicked")
+        assert playlist_button.property("captionSelected")
+        assert playlist_button.property("captionHighlight")
+        assert matches_selected_row(playlist_button)
+        assert _contrast(sample(playlist_button, 0), sample(playlist_button, 6)) >= 1.1
+        selected_on_white = sample(playlist_button, 6)
+        window.setColor(QColor("#CCCCCC"))
+        assert matches_selected_row(playlist_button)
+        assert _contrast(sample(playlist_button, 6), selected_on_white) >= 1.15
+        assert QMetaObject.invokeMethod(playlist_button, "clicked")
+        qtbot.waitUntil(lambda: sample(playlist_button, 6) == QColor("#CCCCCC"))
+    finally:
+        if window:
+            window.close()
+            window.deleteLater()
 
 
 @pytest.mark.gui

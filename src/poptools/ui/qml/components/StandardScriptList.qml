@@ -9,6 +9,8 @@ ScriptCollectionView {
 
     id: root
     property bool quickLaunch: false
+    readonly property int rowIconSize: 26
+    readonly property real rowPadding: (Theme.scriptRowHeight - Theme.space4 - rowIconSize) / 2
     readonly property real rowActionSize: width < 280 ? 24 : 26
     readonly property bool reorderEnabled: !quickLaunch && controller.toolSortMode === "custom"
     property string draggedToolId: ""
@@ -73,12 +75,8 @@ ScriptCollectionView {
         preventStealing: true
         hoverEnabled: true
         property real pressY: 0
+        readonly property int hoveredIndex: containsMouse ? root.indexAt(1, root.contentY + mouseY) : -1
         cursorShape: root.reordering ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        HoverTips {
-            visible: reorderGrip.containsMouse && !reorderGrip.pressed
-            text: "拖动调整脚本顺序"
-            y: reorderGrip.mouseY - height - Theme.space8
-        }
         onPressed: function(mouse) {
             const index = root.indexAt(1, root.contentY + mouse.y);
             const row = index >= 0 ? root.itemAtIndex(index) : null;
@@ -159,6 +157,8 @@ ScriptCollectionView {
         visible: height > 0
         opacity: root.reordering && root.draggedToolId === toolId ? 0.45 : 1
         Rectangle {
+            id: rowBackground
+            objectName: "scriptRowBackground"
             anchors.fill: parent
             anchors.bottomMargin: Theme.space4
             radius: Theme.radiusControl
@@ -174,22 +174,33 @@ ScriptCollectionView {
         }
         RowLayout {
             z: 1
-            anchors.fill: parent
-            anchors.bottomMargin: Theme.space4
-            anchors.leftMargin: Theme.space12
-            anchors.rightMargin: Theme.space8
+            anchors.fill: rowBackground
+            anchors.margins: root.quickLaunch ? 0 : root.rowPadding
+            anchors.leftMargin: root.quickLaunch ? Theme.space12 : root.rowPadding
+            anchors.rightMargin: root.quickLaunch ? Theme.space8 : root.rowPadding
             spacing: 8
-            MaterialIcon {
+            HoverTips {
                 objectName: "scriptDragHandle_" + scriptRow.toolId
+                anchors.fill: undefined
                 visible: root.reorderEnabled
-                icon: "drag_indicator"
-                iconSize: 16
-                color: scriptRow.running ? _visualPalette.outline : _visualPalette.textSecondary
                 Layout.preferredWidth: 16
+                implicitHeight: dragGlyph.implicitHeight
+                expansionDirection: Qt.Horizontal
+                hovered: reorderGrip.hoveredIndex === scriptRow.index
+                activationSource: reorderGrip
+                available: !root.reordering
+                text: "拖动调整脚本顺序"
+                foreground: MaterialIcon {
+                    id: dragGlyph
+                    anchors.fill: parent
+                    icon: "drag_indicator"
+                    iconSize: 16
+                    color: scriptRow.running ? _visualPalette.outline : _visualPalette.textSecondary
+                }
             }
             Rectangle {
-                Layout.preferredWidth: 26
-                Layout.preferredHeight: 26
+                Layout.preferredWidth: root.rowIconSize
+                Layout.preferredHeight: root.rowIconSize
                 radius: 5
                 color: scriptRow.executorKind === "python" ? _visualPalette.tertiaryContainer : scriptRow.executorKind === "powershell" ? _visualPalette.runtimeBadge : _visualPalette.successContainer
                 MaterialIcon {
@@ -263,8 +274,7 @@ ScriptCollectionView {
         }
         MouseArea {
             id: rowMouse
-            anchors.fill: parent
-            anchors.bottomMargin: Theme.space4
+            anchors.fill: rowBackground
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onDoubleClicked: function(mouse) {

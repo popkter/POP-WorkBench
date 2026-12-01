@@ -13,7 +13,7 @@ GlassSurface {
     overlay: true
     visible: _visualPalette.glassMode && (selected || hovered)
     tintColor: selected ? _visualPalette.primary : hoverColor
-    tintStrength: selected ? 0.18 : 0.04
+    tintStrength: selected ? (pressed ? 0.26 : 0.18) : 0.04
     minimumTintOpacity: 0.04
     pointerReactive: true
 

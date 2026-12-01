@@ -59,27 +59,34 @@ Column {
                         * (root.decadeCardLayout ? 0.30 : root.compactLayout ? 0.34 : 0.25))
                     height: parameterInput.height
                     MouseArea {
+                        id: labelPointer
                         anchors.fill: parent
                         onClicked: if (parameterInput.item)
                             parameterInput.item.forceActiveFocus()
                     }
-                    Text {
-                        id: parameterLabelText
-                        objectName: "customParameterLabel_" + parameterItem.modelData.id
+                    HoverTips {
+                        anchors.fill: undefined
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.space12
                         anchors.right: requiredLabel.left
                         anchors.rightMargin: requiredLabel.visible ? Theme.space4 : 0
                         anchors.verticalCenter: parent.verticalCenter
-                        text: parameterItem.modelData.label
-                        color: _visualPalette.textPrimary
-                        font.pixelSize: root.cardTypography ? LauncherStyle.decadeCardTextSize : Theme.fontCaption
-                        font.weight: _visualPalette.glassMode && root.cardTypography ? Font.Bold : Font.DemiBold
-                        elide: Text.ElideRight
+                        height: parameterLabelText.implicitHeight
+                        expansionDirection: Qt.Horizontal
+                        hovered: labelHover.hovered
+                        activationSource: labelPointer
+                        available: parameterLabelText.truncated
+                        text: parameterLabelText.text
                         HoverHandler { id: labelHover }
-                        HoverTips {
-                            visible: parameterLabelText.truncated && labelHover.hovered
-                            text: parameterLabelText.text
+                        foreground: Text {
+                            id: parameterLabelText
+                            objectName: "customParameterLabel_" + parameterItem.modelData.id
+                            anchors.fill: parent
+                            text: parameterItem.modelData.label
+                            color: _visualPalette.textPrimary
+                            font.pixelSize: root.cardTypography ? LauncherStyle.decadeCardTextSize : Theme.fontCaption
+                            font.weight: _visualPalette.glassMode && root.cardTypography ? Font.Bold : Font.DemiBold
+                            elide: Text.ElideRight
                         }
                     }
                     Text {

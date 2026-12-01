@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QObject, QPoint, Qt
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtTest import QTest
 
@@ -45,15 +45,25 @@ def test_selected_actions_fit_shrink_title_and_match_theme(script_list, qtbot, w
     qtbot.wait(50)
     row = row_for(view, a.id)
     title = row.findChild(QObject, "scriptRowTitle_" + a.id)
+    background = row.findChild(QObject, "scriptRowBackground")
+    content = title.parentItem()
+
+    def row_padding():
+        bounds = content.mapRectToItem(background, content.boundingRect())
+        return (bounds.left(), bounds.top(), background.width() - bounds.right(),
+                background.height() - bounds.bottom())
+
+    assert row_padding() == (5, 5, 5, 5)
     available_before = title.width()
     assert not row.findChild(QObject, "scriptRowActions_" + a.id).isVisible()
     backend.selectTool(a.id)
-    QTest.mouseMove(window, QPoint(width - 1, window.height() - 1))
+    QTest.mouseMove(window, background.mapToItem(window.contentItem(), 2, 2).toPoint())
     qtbot.wait(50)
     # Flush the pending layout of the newly visible virtualized row actions.
     window.grabWindow()
     assert 0 < title.width() < available_before
     assert title.property("truncated")
+    assert row_padding() == (5, 5, 5, 5)
     assert not row_for(view, b.id).findChild(QObject, "scriptRowActions_" + b.id).isVisible()
     previous_right = title.mapToItem(row, title.width(), 0).x()
     for action in ACTIONS:

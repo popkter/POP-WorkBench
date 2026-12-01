@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../theme"
@@ -18,17 +17,17 @@ Rectangle {
     required property var androidBackend
     required property var jiraFeishuBackend
     property var videoBackend: null
-    property string searchQuery: ""
     property bool compact: false
     property bool overlaysVisible: false
     property bool actionsInTitleBar: false
-    property real toolListWidth: 288
-
-    signal searchEdited(string query)
-    function focusSearch() {
-        presetSearch.forceActiveFocus();
-        presetSearch.selectAll();
-    }
+    property real preferredContentWidth: 288
+    property real resizedToolListWidth: minimumToolListWidth
+    property real expandedToolListWidth: Math.min(preferredContentWidth, maximumToolListWidth)
+    readonly property int listInset: Theme.space16
+    readonly property int rowPadding: Theme.space8
+    readonly property int iconTileSize: 30
+    readonly property int minimumToolListWidth: iconTileSize + 2 * (listInset + rowPadding)
+    readonly property real maximumToolListWidth: Math.max(minimumToolListWidth, Math.floor(width * 0.46))
 
     color: "transparent"
 
@@ -36,109 +35,94 @@ Rectangle {
         root.controller.selectedTool && root.controller.selectedTool.executor
             ? root.controller.selectedTool.executor.command : ""
 
-    ColumnLayout {
+    RowLayout {
         anchors.fill: parent
         spacing: 0
 
-        RowLayout {
-            Layout.fillWidth: true
+        Rectangle {
+            id: listPanel
+            objectName: "presetListPanel"
+            Layout.preferredWidth: root.resizedToolListWidth
+            Layout.minimumWidth: root.minimumToolListWidth
+            Layout.maximumWidth: root.maximumToolListWidth
             Layout.fillHeight: true
-            spacing: Theme.scriptPanelGap
+            radius: Theme.radiusMedium
+            color: _visualPalette.glassMode ? "transparent" : _visualPalette.surfaceContainerLow
+            GlassSurface { anchors.fill: parent; cornerRadius: parent.radius; z: -0.5 }
 
-            Rectangle {
-                objectName: "presetListPanel"
-                Layout.preferredWidth: root.toolListWidth
-                Layout.minimumWidth: 250
-                Layout.maximumWidth: Math.max(250, root.width * 0.46)
-                Layout.fillHeight: true
-                radius: Theme.radiusMedium
-                color: _visualPalette.glassMode ? "transparent" : _visualPalette.surfaceContainerLow
-                GlassSurface { anchors.fill: parent; cornerRadius: parent.radius; z: -0.5 }
+            clip: true
 
-                border.width: 0
+            ListView {
+                id: toolList
+                objectName: "presetToolList"
+                anchors.fill: parent
+                anchors.margins: root.listInset
+                model: root.controller.toolsModel
+                spacing: Theme.space4
                 clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {
+                    parent: listPanel
+                    x: listPanel.width - width - Theme.space4
+                    y: toolList.y
+                    height: toolList.height
+                    policy: ScrollBar.AsNeeded
+                }
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: Theme.space16
-                    spacing: Theme.space8
-
-                    AppTextField {
-                        id: presetSearch
-                        objectName: "presetListSearch"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 36
-                        leftPadding: 40
-                        baseRightPadding: 14
-                        clearButtonEnabled: true
-                        placeholderText: "搜索预设名称或描述..."
-                        text: root.searchQuery
-                        color: _visualPalette.textPrimary
-                        font.pixelSize: Theme.fontSupporting
-                        onTextChanged: if (root.searchQuery !== text) root.searchEdited(text)
+                delegate: Item {
+                    id: toolRow
+                    required property string toolId
+                    required property string title
+                    required property string description
+                    required property string iconName
+                    required property bool selected
+                    width: toolList.width
+                    Accessible.role: Accessible.Button
+                    Accessible.name: title
+                    Accessible.onPressAction: root.controller.selectTool(toolId)
+                    height: rowContent.implicitHeight + 2 * root.rowPadding
+                    HoverTips {
+                        id: tip
+                        objectName: "presetRowHoverTip"
+                        expansionDirection: Qt.Horizontal
+                        hovered: toolMouse.containsMouse
+                        activationSource: toolMouse
+                        available: contentViewport.width < rowContent.width
+                            && !resizeHandle.pressed && !root.overlaysVisible
+                        text: toolRow.title
+                        textColor: toolRow.selected ? _visualPalette.primaryText : _visualPalette.textPrimary
                         background: Rectangle {
+                            anchors.fill: parent
                             radius: Theme.radiusSmall
-                            color: _visualPalette.glassMode ? "transparent" : _visualPalette.surfaceContainer
-                            GlassSurface { anchors.fill: parent; cornerRadius: parent.radius; tintColor: _visualPalette.surfaceContainer; z: -0.5 }
-                            border.color: presetSearch.activeFocus ? _visualPalette.primary : "transparent"
-                            border.width: presetSearch.activeFocus ? 1 : 0
-                            MaterialIcon {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 13
-                                anchors.verticalCenter: parent.verticalCenter
-                                icon: "search"
-                                iconSize: 19
-                                color: _visualPalette.textSecondary
-                            }
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Theme.space8
-                        text: "其他预设"
-                        color: _visualPalette.textPrimary
-                        font.pixelSize: Theme.fontBody
-                        font.weight: Font.DemiBold
-                    }
-
-                    ListView {
-                        id: toolList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        model: root.controller.toolsModel
-                        spacing: Theme.space4
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-
-                        delegate: Rectangle {
-                            id: toolRow
-                            required property string toolId
-                            required property string title
-                            required property string description
-                            required property string iconName
-                            required property bool selected
-                            width: toolList.width - 8
-                            height: 56
-                            radius: Theme.radiusSmall
-                            color: _visualPalette.glassMode ? "transparent" : selected ? _visualPalette.primaryContainer
-                                : (toolMouse.containsMouse ? _visualPalette.surfaceContainer : "transparent")
+                            color: _visualPalette.glassMode
+                                ? (tip.reveal > 0 ? _visualPalette.surface : "transparent")
+                                : toolRow.selected ? _visualPalette.primaryContainer
+                                : (toolMouse.containsMouse || tip.reveal > 0 ? _visualPalette.surfaceContainer : "transparent")
                             GlassListHighlight {
                                 anchors.fill: parent
                                 cornerRadius: parent.radius
                                 selected: toolRow.selected
-                                hovered: toolMouse.containsMouse
+                                hovered: toolMouse.containsMouse || tip.reveal > 0
+                                // The raised glass surface must leave hover tracking to the row.
+                                pointerReactive: tip.reveal === 0
                             }
+                        }
+                        foreground: Item {
+                            id: contentViewport
+                            objectName: "presetRowContentViewport"
+                            anchors.fill: parent
+                            anchors.margins: root.rowPadding
+                            clip: true
 
                             RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: Theme.space8
-                                anchors.rightMargin: Theme.space8
+                                id: rowContent
+                                width: root.expandedToolListWidth - 2 * (root.listInset + root.rowPadding)
+                                height: parent.height
                                 spacing: Theme.space12
                                 Rectangle {
-                                    Layout.preferredWidth: 30
-                                    Layout.preferredHeight: 30
+                                    Layout.preferredWidth: root.iconTileSize
+                                    Layout.preferredHeight: root.iconTileSize
+                                    Layout.fillHeight: true
                                     radius: Theme.radiusSmall
                                     color: _visualPalette.glassMode ? "transparent" : _visualPalette.surface
                                     GlassSurface { anchors.fill: parent; cornerRadius: parent.radius; tintColor: _visualPalette.surface; z: -0.5 }
@@ -152,25 +136,66 @@ Rectangle {
                                 }
                                 MaterialIcon { icon: "chevron_right"; iconSize: 18; color: toolRow.selected ? _visualPalette.primary : _visualPalette.textSecondary }
                             }
-
-                            MouseArea {
-                                id: toolMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.controller.selectTool(toolRow.toolId)
-                            }
                         }
+                    }
+
+                    MouseArea {
+                        id: toolMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.controller.selectTool(toolRow.toolId)
                     }
                 }
             }
+        }
 
-            Loader {
-                id: detailWorkspaceLoader
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                sourceComponent: dedicatedWorkspace
+        Item {
+            objectName: "presetListDivider"
+            Layout.preferredWidth: Theme.scriptPanelGap
+            Layout.fillHeight: true
+
+            Rectangle {
+                objectName: "presetListGrip"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.max(8, Math.min(parent.height - height - 8, resizeHandle.mouseY - height / 2))
+                width: 4
+                height: 40
+                radius: width / 2
+                visible: resizeHandle.containsMouse || resizeHandle.pressed
+                color: resizeHandle.pressed ? _visualPalette.primary : _visualPalette.terminalMuted
             }
+
+            MouseArea {
+                id: resizeHandle
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.SplitHCursor
+                property real startX: 0
+                property real startWidth: 0
+
+                onPressed: function(mouse) {
+                    startX = mapToItem(root, mouse.x, mouse.y).x
+                    startWidth = listPanel.width
+                }
+                onPositionChanged: function(mouse) {
+                    if (pressed) {
+                        const proposedWidth = startWidth + mapToItem(root, mouse.x, mouse.y).x - startX
+                        const boundedWidth = Math.max(root.minimumToolListWidth,
+                            Math.min(root.maximumToolListWidth, Math.round(proposedWidth)))
+                        // Keep the content laid out at its expanded width while dragging narrower.
+                        if (boundedWidth > root.expandedToolListWidth)
+                            root.expandedToolListWidth = boundedWidth
+                        root.resizedToolListWidth = boundedWidth
+                    }
+                }
+            }
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            sourceComponent: dedicatedWorkspace
         }
     }
 

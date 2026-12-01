@@ -383,7 +383,7 @@ Rectangle {
                             contentFillWidth: true
                             contentHorizontalPadding: 0
                             onClicked: root.controller.openConfigurationDirectory()
-                            HoverTips { visible: parent.hovered; text: root.controller.configurationDirectory }
+                            showHoverTips: true
                         }
                     }
                     RowLayout {

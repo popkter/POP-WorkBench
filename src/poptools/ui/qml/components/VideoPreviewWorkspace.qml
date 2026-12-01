@@ -311,20 +311,11 @@ Item {
         width: Math.min(300, videoSurface.width * 0.85)
         height: videoSurface.height
         clip: true
-        property real slideOffset: 0
         enter: Transition {
-            NumberAnimation {
-                target: listDrawer; property: "slideOffset"
-                from: -listDrawer.width; to: 0; duration: 180
-                easing.type: Easing.OutCubic
-            }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140 }
         }
         exit: Transition {
-            NumberAnimation {
-                target: listDrawer; property: "slideOffset"
-                to: -listDrawer.width; duration: 140
-                easing.type: Easing.InCubic
-            }
+            NumberAnimation { property: "opacity"; to: 0; duration: 100 }
         }
         modal: false
         dim: false
@@ -332,15 +323,28 @@ Item {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         visible: root.visible && root.controller && root.controller.listVisible
         onClosed: if (root.controller) root.controller.closeList()
-        background: AppPopupSurface {
+        background: Rectangle {
             objectName: "videoPlaylistBackground"
-            fillColor: Qt.rgba(_visualPalette.popupSurface.r, _visualPalette.popupSurface.g, _visualPalette.popupSurface.b, 0.88)
-            outlineColor: Qt.rgba(_visualPalette.outline.r, _visualPalette.outline.g, _visualPalette.outline.b, 0.45)
-            cornerRadius: Theme.radiusSmall
-            transform: Translate { x: listDrawer.slideOffset }
+            color: _visualPalette.glassMode ? "transparent"
+                : Qt.alpha(_visualPalette.popupSurface, 1)
+            border.color: _visualPalette.outlineVariant
+            border.width: 1
+            radius: Theme.radiusSmall
+            GlassSurface {
+                objectName: "videoPlaylistGlass"
+                anchors.fill: parent
+                z: -0.5
+                cornerRadius: parent.radius
+                // Sample only the video image, excluding controls and the empty-state text.
+                backgroundSource: videoPicture
+                backgroundBaseColor: videoSurface.color
+                tintColor: _visualPalette.popupSurface
+                minimumTintOpacity: _visualPalette.darkMode ? 0.82 : 0.78
+                blurRadius: 36
+                overlay: true
+            }
         }
         contentItem: ColumnLayout {
-            transform: Translate { x: listDrawer.slideOffset }
             spacing: 8
             RowLayout {
                 Layout.fillWidth: true

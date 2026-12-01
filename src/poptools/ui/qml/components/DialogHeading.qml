@@ -30,32 +30,48 @@ RowLayout {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter
         spacing: Theme.space4
-        Text {
-            id: titleText
+        HoverTips {
+            anchors.fill: undefined
             Layout.fillWidth: true
+            implicitWidth: titleText.implicitWidth
+            implicitHeight: titleText.implicitHeight
+            hovered: titleMouse.containsMouse
+            available: titleText.truncated
             text: root.title
-            textFormat: Text.PlainText
-            color: _visualPalette.textPrimary
-            font.pixelSize: Theme.fontSectionTitle
-            font.weight: Font.DemiBold
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            HoverTips { visible: titleMouse.containsMouse && titleText.truncated; text: root.title }
+            foreground: Text {
+                id: titleText
+                anchors.fill: parent
+                text: root.title
+                textFormat: Text.PlainText
+                color: _visualPalette.textPrimary
+                font.pixelSize: Theme.fontSectionTitle
+                font.weight: Font.DemiBold
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
             MouseArea { id: titleMouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
         }
-        Text {
-            id: descriptionText
+        HoverTips {
+            anchors.fill: undefined
             Layout.fillWidth: true
+            implicitWidth: descriptionText.implicitWidth
+            implicitHeight: descriptionText.implicitHeight
             visible: root.description.length > 0
+            hovered: descriptionMouse.containsMouse
+            available: descriptionText.truncated
             text: root.description
-            textFormat: Text.PlainText
-            color: _visualPalette.textSecondary
-            font.pixelSize: Theme.fontSupporting
-            wrapMode: Text.Wrap
-            maximumLineCount: 3
-            elide: Text.ElideRight
-            HoverTips { visible: descriptionMouse.containsMouse && descriptionText.truncated; text: root.description }
+            foreground: Text {
+                id: descriptionText
+                anchors.fill: parent
+                text: root.description
+                textFormat: Text.PlainText
+                color: _visualPalette.textSecondary
+                font.pixelSize: Theme.fontSupporting
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+            }
             MouseArea { id: descriptionMouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
         }
     }

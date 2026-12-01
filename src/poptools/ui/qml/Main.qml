@@ -128,8 +128,8 @@ ApplicationWindow {
         autoRepeat: false
         enabled: !window.applicationOverlayVisible
             && !window.developerSelected && !window.settingsSelected
-        onActivated: appController.section === "custom"
-            ? customScriptsPage.focusSearch() : presetFunctionsPage.focusSearch()
+            && appController.section === "custom"
+        onActivated: customScriptsPage.focusSearch()
     }
     function openTerminalPage() {
         if (!developerConsoleController.pluginInstalled) {
@@ -150,9 +150,12 @@ ApplicationWindow {
     }
 
     function openPresetFunctionsPage() {
+        const alreadyOpen = presetFunctionsPage.visible
         window.developerSelected = false
         window.settingsSelected = false
         appController.navigate("preset")
+        if (!alreadyOpen)
+            presetFunctionsPage.forceActiveFocus()
     }
 
     Shortcut {
@@ -624,13 +627,9 @@ ApplicationWindow {
                         androidBackend: androidController
                         jiraFeishuBackend: jiraFeishuController
                         videoBackend: window.videoBackend
-                        toolListWidth: window.toolListWidth
-                        searchQuery: appController.presetSearchQuery
+                        preferredContentWidth: Math.max(250, window.toolListWidth)
                         compact: window.compactContentActions
                         overlaysVisible: window.applicationOverlayVisible || titleBar.presetDevicePopupVisible
-                        onSearchEdited: function(query) {
-                            appController.setSectionSearchQuery("preset", query)
-                        }
                     }
 
                     TerminalPage {

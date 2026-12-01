@@ -100,5 +100,5 @@ Item {
         color: root.tintColor
         opacity: root.systemBackdropActive || root.overlay ? root.effectiveTintOpacity : 1
     }
-    HoverHandler { id: hover; enabled: root.pointerReactive }
+    HoverHandler { id: hover; enabled: root.pointerReactive; blocking: false }
 }

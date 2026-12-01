@@ -639,9 +639,13 @@ ApplicationWindow {
 
 
 @pytest.mark.gui
-@pytest.mark.parametrize("width", [720, 1100])
+@pytest.mark.parametrize("width,glass,dark", [
+    (720, True, False),
+    (1100, False, False),
+    (1100, True, True),
+])
 def test_playlist_stays_inside_offset_workspace_and_switches_files(
-        qapp, qtbot, tmp_path, monkeypatch, width):
+        qapp, qtbot, tmp_path, monkeypatch, width, glass, dark):
     from PySide6.QtWidgets import QFileDialog
 
     clips = [make_video(tmp_path / name) for name in ("first.mp4", "second.mp4", "third.mp4")]
@@ -658,8 +662,14 @@ def test_playlist_stays_inside_offset_workspace_and_switches_files(
 import QtQuick
 import QtQuick.Controls
 import "components"
+import "theme"
 ApplicationWindow {
+    id: host
+    property bool glass: false
+    property bool dark: false
     width: 1100; height: 760; visible: true
+    Binding { target: Theme; property: "glassMode"; value: host.glass }
+    Binding { target: Theme; property: "darkMode"; value: host.dark }
     VideoToolbar { controller: videoBackend; x: 48; y: 8; chrome: true }
     Item {
         x: 260; y: 48; width: parent.width - x - 16; height: parent.height - y - 16
@@ -688,16 +698,35 @@ ApplicationWindow {
         return next(item for item in visual_items(window.contentItem())
                     if item.objectName() == "videoPlaylistRow" and item.property("index") == index)
 
+    def assert_glass_background_visible():
+        background = window.findChild(QObject, "videoPlaylistBackground")
+        sample = background.mapToItem(
+            window.contentItem(), background.width() / 2, background.height() * 0.8)
+        frame = window.grabWindow()
+        dpr = frame.devicePixelRatio()
+        pixel = frame.pixelColor(round(sample.x() * dpr), round(sample.y() * dpr))
+        assert pixel.lightness() < 100 if dark else pixel.lightness() > 160
+
     try:
         assert isinstance(window, QQuickWindow), [e.toString() for e in component.errors()]
         assert QTest.qWaitForWindowExposed(window)
         window.setWidth(width)
+        window.setProperty("glass", glass)
+        window.setProperty("dark", dark)
+        drawer = window.findChild(QObject, "videoPlaylistDrawer")
+        if glass:
+            playlist_button = window.findChild(QObject, "videoPlaylistButton")
+            click(playlist_button)
+            qtbot.waitUntil(lambda: drawer.property("opened"))
+            assert not backend.playlist
+            assert_glass_background_visible()
+            click(playlist_button)
+            qtbot.waitUntil(lambda: not drawer.property("visible"))
         click(window.findChild(QObject, "videoOpenButton"))
         qtbot.waitUntil(lambda: backend.loaded and not backend.busy, timeout=10000)
         assert len(backend.playlist) == 2
         # Opening several files must reveal how to switch between them.
         assert backend.listVisible
-        drawer = window.findChild(QObject, "videoPlaylistDrawer")
         qtbot.waitUntil(lambda: drawer.property("opened"))
         playlist = window.findChild(QObject, "videoPlaylist")
         workspace = window.findChild(QObject, "workspace")
@@ -707,6 +736,18 @@ ApplicationWindow {
         assert bounds.left() >= workspace_bounds.left()
         surface = window.findChild(QObject, "videoSurface")
         surface_bounds = surface.mapRectToItem(window.contentItem(), surface.boundingRect())
+        background = window.findChild(QObject, "videoPlaylistBackground")
+        background_bounds = background.mapRectToItem(
+            window.contentItem(), background.boundingRect())
+        assert background.property("color").alpha() == (0 if glass else 255)
+        material = background.findChild(QObject, "videoPlaylistGlass")
+        assert material.isVisible() == glass
+        assert material.property("backgroundSource") is window.findChild(QObject, "videoPicture")
+        if glass:
+            assert_glass_background_visible()
+        assert background_bounds.topLeft() == surface_bounds.topLeft()
+        assert background_bounds.height() == pytest.approx(surface.height())
+        assert background_bounds.width() == pytest.approx(drawer.property("width"))
         drawer_content = drawer.property("contentItem")
         drawer_bounds = drawer_content.mapRectToItem(
             window.contentItem(), drawer_content.boundingRect())

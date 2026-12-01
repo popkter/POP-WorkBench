@@ -16,6 +16,7 @@ Item {
     readonly property bool standardCard: dialog.customScriptMode && !content.decadeCard
     readonly property real cardScale: Math.max(0.1, dialog.cardUiScale)
     readonly property real cardActionSize: 36 / cardScale
+    readonly property real standardCardPadding: Theme.space8 / cardScale
     component CardRunButton: PrimaryButton {
         objectName: content.decadeCard ? "recentToolHeaderRunButton" : "recentToolRunButton"
         width: content.standardCard ? content.cardActionSize : content.decadeCard ? LauncherStyle.decadeCardActionSize : 48
@@ -103,7 +104,7 @@ Item {
             Rectangle {
                 id: dialogTitleBar
                 Layout.fillWidth: true
-                Layout.preferredHeight: content.standardCard ? content.cardActionSize + 8 / content.cardScale
+                Layout.preferredHeight: content.standardCard ? content.cardActionSize + 2 * content.standardCardPadding
                     : content.decadeCard ? LauncherStyle.decadeCardHeaderHeight : 56
                 color: "transparent"
 
@@ -133,9 +134,10 @@ Item {
                 }
 
                 Image {
+                    objectName: "recentToolAppIcon"
                     visible: dialog.customScriptMode && !content.decadeCard
                     anchors.left: parent.left
-                    anchors.leftMargin: content.standardCard ? Theme.space8 / content.cardScale : Theme.space12
+                    anchors.leftMargin: content.standardCard ? content.standardCardPadding : Theme.space12
                     anchors.verticalCenter: parent.verticalCenter
                     width: content.standardCard ? 20 / content.cardScale : 20
                     height: width
@@ -167,7 +169,8 @@ Item {
                 Row {
                     id: titleButtons
                     anchors.right: parent.right
-                    anchors.rightMargin: content.decadeCard ? LauncherStyle.decadeCardPadding : 0
+                    anchors.rightMargin: content.standardCard ? content.standardCardPadding
+                        : content.decadeCard ? LauncherStyle.decadeCardPadding : 0
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     spacing: content.decadeCard ? Theme.space8 : Theme.space4
@@ -229,21 +232,26 @@ Item {
                         text: checked ? "取消置顶" : "置顶卡片"
                         Accessible.name: text
                         onClicked: dialog.pinned = checked
-                        contentItem: MaterialIcon {
-                            icon: "push_pin"
-                            iconSize: content.standardCard ? 20 / content.cardScale : 19
-                            color: pinButton.checked ? _visualPalette.primaryText : _visualPalette.textPrimary
-                        }
-                        background: Rectangle {
-                            radius: content.decadeCard ? Theme.radiusSmall : Theme.radiusTiny
-                            color: pinButton.checked || pinButton.hovered ? _visualPalette.primaryContainer
-                                : content.decadeCard ? LauncherStyle.decadeCardActionFill : "transparent"
-                            border.width: content.decadeCard || pinButton.checked ? Theme.borderWidthThin : 0
-                            border.color: pinButton.checked ? _visualPalette.primary : LauncherStyle.decadeCardActionBorder
-                        }
-                        HoverTips {
-                            visible: pinButton.hovered
+                        contentItem: Item {}
+                        background: HoverTips {
+                            hovered: pinButton.hovered
+                            activationSource: pinButton
                             text: pinButton.text
+                            background: Rectangle {
+                                anchors.fill: parent
+                                radius: content.standardCard ? Theme.radiusTiny / content.cardScale
+                                    : content.decadeCard ? Theme.radiusSmall : Theme.radiusTiny
+                                color: pinButton.checked || pinButton.hovered ? _visualPalette.primaryContainer
+                                    : content.decadeCard ? LauncherStyle.decadeCardActionFill : "transparent"
+                                border.width: content.decadeCard || pinButton.checked ? Theme.borderWidthThin : 0
+                                border.color: pinButton.checked ? _visualPalette.primary : LauncherStyle.decadeCardActionBorder
+                            }
+                            foreground: MaterialIcon {
+                                anchors.fill: parent
+                                icon: "push_pin"
+                                iconSize: content.standardCard ? 20 / content.cardScale : 19
+                                color: pinButton.checked ? _visualPalette.primaryText : _visualPalette.textPrimary
+                            }
                         }
                     }
 
@@ -268,8 +276,9 @@ Item {
                         height: content.standardCard ? content.cardActionSize
                             : content.decadeCard ? LauncherStyle.decadeCardActionSize : parent.height
                         anchors.verticalCenter: parent.verticalCenter
-                        radius: content.decadeCard ? Theme.radiusSmall : 0
-                        topRightRadius: content.decadeCard ? Theme.radiusSmall : contentRect.radius
+                        radius: content.standardCard ? Theme.radiusTiny / content.cardScale
+                            : content.decadeCard ? Theme.radiusSmall : 0
+                        topRightRadius: content.standardCard || content.decadeCard ? radius : contentRect.radius
                         border.width: content.decadeCard ? Theme.borderWidthThin : 0
                         border.color: LauncherStyle.decadeCardActionBorder
                         color: content.decadeCard ? (closeArea.containsMouse ? _visualPalette.primaryContainer : LauncherStyle.decadeCardActionFill)
@@ -297,16 +306,15 @@ Item {
             Item {
                 visible: content.standardCard
                 Layout.fillWidth: true
-                Layout.preferredHeight: visible ? content.cardActionSize + Theme.space12 / content.cardScale : 0
+                Layout.preferredHeight: visible ? content.cardActionSize + content.standardCardPadding : 0
                 Item {
                     id: standardActions
                     objectName: "recentToolActionRow"
                     anchors.fill: parent
-                    anchors.leftMargin: Theme.space8 / content.cardScale
-                    anchors.rightMargin: Theme.space8 / content.cardScale
-                    anchors.topMargin: Theme.space4 / content.cardScale
-                    anchors.bottomMargin: Theme.space8 / content.cardScale
-                    readonly property real spacing: Theme.space8 / content.cardScale
+                    anchors.leftMargin: content.standardCardPadding
+                    anchors.rightMargin: content.standardCardPadding
+                    anchors.bottomMargin: content.standardCardPadding
+                    readonly property real spacing: content.standardCardPadding
                     CardRunButton {
                         id: headerRunButton
                         anchors.left: parent.left
@@ -385,6 +393,7 @@ Item {
                     submitParametersOnEnter: true
                     compactLayout: true
                     decadeCardLayout: content.decadeCard
+                    panelPadding: content.decadeCard ? LauncherStyle.decadeCardPadding : content.standardCardPadding
                     sharedCardBackground: true
                     showHeading: false
                     minimumFormReservedHeight: 0

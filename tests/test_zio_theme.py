@@ -910,9 +910,8 @@ def test_ctrl_f_searches_main_and_floating_windows(zio_app, qtbot, theme):
     qtbot.waitUntil(search.hasActiveFocus)
     assert search.property("selectedText") == "Find"
     QMetaObject.invokeMethod(window, "openPresetFunctionsPage")
-    preset_search = window.findChild(QObject, "presetListSearch")
     QTest.keyClick(window, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
-    qtbot.waitUntil(preset_search.hasActiveFocus)
+    assert not search.hasActiveFocus()
     assert not controller.visible
     window.hide()
     qtbot.waitUntil(lambda: controller.visible)

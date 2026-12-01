@@ -9,6 +9,7 @@ RowLayout {
 
     id: root
     property var backend: null
+    property bool captionAction: false
     readonly property bool popupVisible: screenPopup.opened
     property string lastSelectedId: ""
     property string lastSerial: ""
@@ -68,6 +69,8 @@ RowLayout {
         }
     }
     PrimaryButton {
+        captionAction: root.captionAction
+        captionSelected: root.popupVisible
         objectName: "displayListButton"
         text: "选择屏幕"
         iconName: "expand_more"
@@ -75,8 +78,8 @@ RowLayout {
         Layout.preferredWidth: 28
         Layout.preferredHeight: Theme.captionActionHeight
         glyphSize: 18
-        color: hovered ? _visualPalette.navigationHover : "transparent"
-        foregroundColor: _visualPalette.chromeForeground
+        color: hovered && !captionHighlight ? _visualPalette.navigationHover : "transparent"
+        foregroundColor: captionHighlight ? _visualPalette.primaryText : _visualPalette.chromeForeground
         border.width: 0
         radius: Theme.radiusTiny
         onClicked: root.openMenu()

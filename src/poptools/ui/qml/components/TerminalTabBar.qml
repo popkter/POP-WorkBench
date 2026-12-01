@@ -12,6 +12,7 @@ Item {
     id: root
     required property var controller
     property bool vertical: false
+    readonly property int tabPadding: 5
     readonly property color selectedBackground: vertical
         ? Qt.tint(_visualPalette.terminalBackground,
             Qt.rgba(_visualPalette.primary.r, _visualPalette.primary.g, _visualPalette.primary.b, 0.32)) : _visualPalette.terminalTabSelected
@@ -411,19 +412,23 @@ Item {
         autoRepeatInterval: 75
         opacity: enabled ? 1 : 0.35
         Accessible.name: text
-        contentItem: MaterialIcon {
-            icon: scrollButton.glyph
-            iconSize: 12
-            color: _visualPalette.chromeForeground
-        }
-        background: Rectangle {
-            radius: Theme.radiusTiny
-            color: scrollButton.hovered || scrollButton.down
-                ? _visualPalette.navigationHover : "transparent"
-        }
-        HoverTips {
-            visible: scrollButton.enabled && scrollButton.hovered
+        contentItem: Item {}
+        background: HoverTips {
+            hovered: scrollButton.hovered
+            activationSource: scrollButton
             text: scrollButton.text
+            background: Rectangle {
+                anchors.fill: parent
+                radius: Theme.radiusTiny
+                color: scrollButton.hovered || scrollButton.down
+                    ? _visualPalette.navigationHover : "transparent"
+            }
+            foreground: MaterialIcon {
+                anchors.fill: parent
+                icon: scrollButton.glyph
+                iconSize: 12
+                color: _visualPalette.chromeForeground
+            }
         }
     }
 
@@ -592,8 +597,10 @@ Item {
                         color: entry.accent
                     }
 
-                    Rectangle {
+                    Item {
                         id: tab
+                        property alias radius: tabBackground.radius
+                        property alias color: tabBackground.color
                         readonly property var tabInfo: entry.tabInfo
                         readonly property bool selected: tabInfo.active === true
                         readonly property bool multiSelected: root.selectedTabIds.includes(tabInfo.tabId)
@@ -603,118 +610,130 @@ Item {
                         y: root.vertical && entry.firstInGroup ? groupHeader.height + terminalTabs.spacing : 0
                         width: root.vertical ? Math.max(0, entry.width - x) : root.responsiveTerminalTabWidth
                         height: root.vertical ? 32 : root.height
-                        radius: Theme.radiusSmall
-                        color: _visualPalette.glassMode ? "transparent" : tab.selected || tab.multiSelected ? root.selectedBackground
-                            : tabHover.hovered ? root.hoverBackground : "transparent"
-                        GlassListHighlight {
-                            objectName: "terminalTabGlass_" + tab.tabInfo.tabId
-                            anchors.fill: parent; cornerRadius: parent.radius
-                            selected: tab.selected || tab.multiSelected
-                            hovered: tabHover.hovered
-                            hoverColor: _visualPalette.terminalForeground
-                            outlineVisible: root.vertical && selected
-                            tintColor: root.vertical
-                                ? (tab.selected ? _visualPalette.primary : _visualPalette.terminalForeground)
-                                : (tab.selected ? root.selectedBackground : root.hoverBackground)
-                            tintStrength: root.vertical ? (tab.selected ? 0.18 : 0.04) : 0.86
-                            minimumTintOpacity: root.vertical ? 0.04 : 0.65
-                            pointerReactive: root.vertical
-                        }
-                        border.width: !_visualPalette.glassMode && tab.selected && (root.vertical || _visualPalette.darkMode) ? 1 : 0
-                        border.color: root.vertical
-                            ? (_visualPalette.glassMode ? Qt.rgba(_visualPalette.primary.r, _visualPalette.primary.g, _visualPalette.primary.b, 0.42)
-                                : _visualPalette.navigationActiveBorder) : _visualPalette.terminalTabBorder
                         objectName: "terminalTab_" + tabInfo.tabId
                         Accessible.role: Accessible.PageTab
                         Accessible.name: tabInfo.title || "终端"
                         Accessible.onPressAction: root.activateTab(tabInfo.tabId)
                         HoverHandler { id: tabHover }
                         HoverTips {
-                            visible: tabTitle.truncated && tabHover.hovered && root.renamingTabId.length === 0
+                            id: tabTip
+                            expansionDirection: root.vertical ? Qt.Horizontal : Qt.Vertical
+                            hovered: tabHover.hovered
+                            activationSource: tabHoverArea
+                            available: tabTitle.truncated && root.renamingTabId.length === 0
+                                && !root.dragTabId
                             text: tab.tabInfo.title || "终端"
-                        }
-                        Rectangle {
-                            objectName: "terminalTabSelection_" + tab.tabInfo.tabId
-                            z: 2
-                            visible: root.vertical && tab.selected
-                            x: 0; y: 6; width: 3; height: parent.height - 12
-                            radius: 1.5; color: _visualPalette.navigationActiveBorder
-                        }
-                        RowLayout {
-                            z: 1
-                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: Theme.space8; spacing: 8
-                            MaterialIcon {
-                                icon: "terminal"
-                                iconSize: 16
-                                color: tab.selected ? _visualPalette.terminalForeground
-                                    : root.vertical ? _visualPalette.terminalMuted : _visualPalette.chromeForeground
-                            }
-                            Text {
-                                id: tabTitle
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                visible: root.renamingTabId !== tab.tabInfo.tabId
-                                text: tab.tabInfo.title || "终端"
-                                color: tab.selected
-                                    ? _visualPalette.terminalForeground
-                                    : root.vertical ? _visualPalette.terminalMuted : _visualPalette.chromeForeground
-                                font.pixelSize: Theme.fontSupporting
-                                elide: Text.ElideRight
-                            }
-                            AppTextField {
-                                id: renameField
-                                objectName: "terminalTabRename_" + tab.tabInfo.tabId
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                Layout.preferredHeight: 28
-                                visible: root.renamingTabId === tab.tabInfo.tabId
-                                color: _visualPalette.terminalForeground
-                                font.pixelSize: Theme.fontSupporting
-                                leftPadding: 6; rightPadding: 6; topPadding: 0; bottomPadding: 0
-                                selectByMouse: true
-                                background: Rectangle {
-                                    radius: Theme.radiusTiny
-                                    color: _visualPalette.terminalBackground
-                                    border.color: _visualPalette.primary
-                                    border.width: 1
+                            background: Rectangle {
+                                id: tabBackground
+                                anchors.fill: parent
+                                radius: Theme.radiusSmall
+                                color: _visualPalette.glassMode ? (tabTip.reveal > 0 ? _visualPalette.surface : "transparent") : tab.selected || tab.multiSelected ? root.selectedBackground
+                                    : tabHover.hovered ? root.hoverBackground : "transparent"
+                                GlassListHighlight {
+                                    objectName: "terminalTabGlass_" + tab.tabInfo.tabId
+                                    anchors.fill: parent; cornerRadius: parent.radius
+                                    selected: tab.selected || (!root.vertical
+                                        && (tab.multiSelected || tabHover.hovered || tabHoverArea.pressed))
+                                    hovered: tabHover.hovered || (root.vertical && tab.multiSelected)
+                                    pressed: !root.vertical && tabHoverArea.pressed
+                                    hoverColor: _visualPalette.terminalForeground
+                                    outlineVisible: selected || tab.multiSelected
                                 }
-                                onVisibleChanged: if (visible) {
-                                    text = tab.tabInfo.title
-                                    forceActiveFocus()
-                                    selectAll()
-                                }
-                                onEditingFinished: root.finishRename(tab.tabInfo.tabId, text)
-                                Keys.onReturnPressed: function(event) {
-                                    root.finishRename(tab.tabInfo.tabId, text)
-                                    event.accepted = true
-                                }
-                                Keys.onEscapePressed: function(event) {
-                                    root.cancelRename(tab.tabInfo.tabId)
-                                    event.accepted = true
-                                }
+                                border.width: !_visualPalette.glassMode && tab.selected && (root.vertical || _visualPalette.darkMode) ? 1 : 0
+                                border.color: root.vertical
+                                    ? (_visualPalette.glassMode ? Qt.rgba(_visualPalette.primary.r, _visualPalette.primary.g, _visualPalette.primary.b, 0.42)
+                                        : _visualPalette.navigationActiveBorder) : _visualPalette.terminalTabBorder
                             }
-                            PrimaryButton {
-                                objectName: "terminalTabClose_" + tab.tabInfo.tabId
-                                visible: true
-                                opacity: tab.selected || tabHover.hovered ? 1 : 0
-                                enabled: opacity > 0
-                                Layout.preferredWidth: 20
-                                Layout.preferredHeight: 20
-                                compact: true
-                                text: "关闭终端标签"
-                                iconName: "close"
-                                glyphSize: 15
-                                tonal: true
-                                foregroundColor: tab.selected
-                                    ? (_visualPalette.darkMode ? _visualPalette.terminalTabAction : _visualPalette.terminalMuted)
-                                    : root.vertical ? _visualPalette.terminalMuted : _visualPalette.chromeForeground
-                                color: hovered
-                                    ? root.hoverBackground
-                                    : "transparent"
-                                border.width: 0
-                                radius: Theme.radiusTiny
-                                onClicked: root.closeTab(tab.tabInfo.tabId)
-                            }
+                            foreground: [
+                                Rectangle {
+                                    objectName: "terminalTabSelection_" + tab.tabInfo.tabId
+                                    z: 2
+                                    visible: root.vertical && tab.selected
+                                    x: 0; y: 6; width: 3; height: parent.height - 12
+                                    radius: 1.5; color: _visualPalette.navigationActiveBorder
+                                },
+                                RowLayout {
+                                    id: tabContent
+                                    objectName: "terminalTabContent"
+                                    z: 1
+                                    anchors.fill: parent
+                                    anchors.margins: root.tabPadding
+                                    spacing: 8
+                                    MaterialIcon {
+                                        icon: "terminal"
+                                        iconSize: 16
+                                        color: tab.selected ? _visualPalette.terminalForeground
+                                            : root.vertical ? _visualPalette.terminalMuted : _visualPalette.chromeForeground
+                                    }
+                                    Text {
+                                        id: tabTitle
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        visible: root.renamingTabId !== tab.tabInfo.tabId
+                                        text: tab.tabInfo.title || "终端"
+                                        color: tab.selected
+                                            ? _visualPalette.terminalForeground
+                                            : root.vertical ? _visualPalette.terminalMuted : _visualPalette.chromeForeground
+                                        font.pixelSize: Theme.fontSupporting
+                                        elide: Text.ElideRight
+                                    }
+                                    AppTextField {
+                                        id: renameField
+                                        objectName: "terminalTabRename_" + tab.tabInfo.tabId
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredHeight: tabContent.height
+                                        visible: root.renamingTabId === tab.tabInfo.tabId
+                                        color: _visualPalette.terminalForeground
+                                        font.pixelSize: Theme.fontSupporting
+                                        leftPadding: 6; rightPadding: 6; topPadding: 0; bottomPadding: 0
+                                        selectByMouse: true
+                                        background: Rectangle {
+                                            radius: Theme.radiusTiny
+                                            color: _visualPalette.terminalBackground
+                                            border.color: _visualPalette.primary
+                                            border.width: 1
+                                        }
+                                        onVisibleChanged: if (visible) {
+                                            text = tab.tabInfo.title
+                                            forceActiveFocus()
+                                            selectAll()
+                                        }
+                                        onEditingFinished: root.finishRename(tab.tabInfo.tabId, text)
+                                        Keys.onReturnPressed: function(event) {
+                                            root.finishRename(tab.tabInfo.tabId, text)
+                                            event.accepted = true
+                                        }
+                                        Keys.onEscapePressed: function(event) {
+                                            root.cancelRename(tab.tabInfo.tabId)
+                                            event.accepted = true
+                                        }
+                                    }
+                                    PrimaryButton {
+                                        objectName: "terminalTabClose_" + tab.tabInfo.tabId
+                                        visible: true
+                                        opacity: tab.selected || tabHover.hovered ? 1 : 0
+                                        enabled: opacity > 0
+                                        Layout.preferredWidth: 20
+                                        Layout.preferredHeight: tabContent.height
+                                        compact: true
+                                        tipExpansionDirection: root.vertical ? Qt.Horizontal : Qt.Vertical
+                                        text: "关闭终端标签"
+                                        iconName: "close"
+                                        glyphSize: 15
+                                        tonal: true
+                                        foregroundColor: tab.selected
+                                            ? (_visualPalette.darkMode ? _visualPalette.terminalTabAction : _visualPalette.terminalMuted)
+                                            : root.vertical ? _visualPalette.terminalMuted : _visualPalette.chromeForeground
+                                        color: hovered
+                                            ? root.hoverBackground
+                                            : "transparent"
+                                        border.width: 0
+                                        radius: Theme.radiusTiny
+                                        onClicked: root.closeTab(tab.tabInfo.tabId)
+                                    }
+                                }
+                            ]
                         }
                         MouseArea {
                             id: tabHoverArea
@@ -954,20 +973,27 @@ Item {
                         Accessible.checkable: true
                         Accessible.checked: selected
                         onClicked: groupEditor.colorId = modelData.id
-                        background: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: swatch.hovered ? Qt.alpha(swatch.accent, 0.15) : "transparent"
-                            border.width: swatch.selected || swatch.activeFocus ? 1 : 0
-                            border.color: swatch.accent
-                        }
-                        contentItem: Item {
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 16; height: 16; radius: 8
-                                color: swatch.accent
+                        contentItem: Item {}
+                        background: HoverTips {
+                            hovered: swatch.hovered
+                            activationSource: swatch
+                            text: swatch.text
+                            background: Rectangle {
+                                anchors.fill: parent
+                                radius: Theme.radiusSmall
+                                color: swatch.hovered ? Qt.alpha(swatch.accent, 0.15) : "transparent"
+                                border.width: swatch.selected || swatch.activeFocus ? 1 : 0
+                                border.color: swatch.accent
+                            }
+                            foreground: Item {
+                                anchors.fill: parent
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 16; height: 16; radius: 8
+                                    color: swatch.accent
+                                }
                             }
                         }
-                        HoverTips { visible: swatch.hovered; text: swatch.text }
                     }
                 }
             }

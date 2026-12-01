@@ -1302,14 +1302,29 @@ RecentToolDialog {
                          "recentToolPinButton", "recentToolCloseButton")
         }
         assert all(rect.height() >= 32 for rect in action_rects.values())
-        assert action_rects["recentToolPinButton"].top() >= 3.9
-        assert action_rects["recentToolCloseButton"].top() >= 3.9
-        assert (action_rects["recentToolRunButton"].right() + 4
-                <= action_rects["recentToolDeviceSelector"].left())
-        assert (action_rects["recentToolPinButton"].bottom()
-                <= action_rects["recentToolRunButton"].top())
+        run_rect = action_rects["recentToolRunButton"]
+        device_rect = action_rects["recentToolDeviceSelector"]
+        close_rect = action_rects["recentToolCloseButton"]
+        pin_rect = action_rects["recentToolPinButton"]
+        padding = pytest.approx(8, abs=0.5)
+        app_icon = items["recentToolAppIcon"]
+        app_icon_rect = app_icon.mapRectToItem(window.contentItem(), app_icon.boundingRect())
+        assert app_icon_rect.left() == run_rect.left() == padding
+        assert pin_rect.top() == close_rect.top() == padding
+        assert window.width() - close_rect.right() == padding
+        assert window.width() - device_rect.right() == padding
+        assert device_rect.left() - run_rect.right() == padding
+        assert run_rect.top() - pin_rect.bottom() == padding
         assert console.height() >= 200
-        assert console.width() >= panel.width() - 16
+        parameter_area = items["customParameterArea"]
+        for area in (console, parameter_area):
+            area_rect = area.mapRectToItem(window.contentItem(), area.boundingRect())
+            assert area_rect.left() == padding
+            assert window.width() - area_rect.right() == padding
+        parameter_top = parameter_area.mapToItem(window.contentItem(), 0, 0).y()
+        assert parameter_top - run_rect.bottom() == padding
+        console_rect = console.mapRectToItem(window.contentItem(), console.boundingRect())
+        assert window.height() - console_rect.bottom() == padding
         for name in ("recentToolRunButton", "recentToolDeviceSelector",
                      "customConsoleCopyButton", "customConsoleClearButton", "customConsoleToggle"):
             item = items[name]

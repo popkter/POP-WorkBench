@@ -369,27 +369,32 @@ AppDialog {
                                         model: root.commandIcons
                                         clip: true
                                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                        delegate: Rectangle {
+                                        delegate: Item {
                                             id: iconChoice
                                             required property var modelData
                                             width: 44
                                             height: 40
-                                            radius: Theme.radiusSmall
-                                            color: root.selectedIcon === modelData.value
-                                                   ? _visualPalette.primaryContainer
-                                                   : (iconMouse.containsMouse
-                                                      ? _visualPalette.surfaceContainerHigh : "transparent")
-                                            MaterialIcon {
-                                                anchors.centerIn: parent
-                                                icon: iconChoice.modelData.value
-                                                iconSize: 25
-                                                color: root.selectedIcon === iconChoice.modelData.value
-                                                       ? _visualPalette.primary : _visualPalette.textSecondary
-                                            }
                                             HoverTips {
-                                                visible: iconMouse.containsMouse
+                                                hovered: iconMouse.containsMouse
+                                                activationSource: iconMouse
                                                 text: iconChoice.modelData.label
+                                                background: Rectangle {
+                                                    anchors.fill: parent
+                                                    radius: Theme.radiusSmall
+                                                    color: root.selectedIcon === modelData.value
+                                                           ? _visualPalette.primaryContainer
+                                                           : (iconMouse.containsMouse
+                                                              ? _visualPalette.surfaceContainerHigh : "transparent")
+                                                }
+                                                foreground: MaterialIcon {
+                                                    anchors.centerIn: parent
+                                                    icon: iconChoice.modelData.value
+                                                    iconSize: 25
+                                                    color: root.selectedIcon === iconChoice.modelData.value
+                                                           ? _visualPalette.primary : _visualPalette.textSecondary
+                                                }
                                             }
+
                                             MouseArea {
                                                 id: iconMouse
                                                 anchors.fill: parent

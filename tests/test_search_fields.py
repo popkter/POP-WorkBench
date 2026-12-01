@@ -40,7 +40,7 @@ def test_search_filters_are_owned_by_each_page_and_floating_launcher(launcher):
 
 @pytest.mark.gui
 @pytest.mark.parametrize("theme", ["light", "dark", "decade", "zio"])
-def test_search_boxes_clear_independently_and_keep_their_own_text(zio_app, qtbot, theme):
+def test_custom_and_floating_search_boxes_clear_independently(zio_app, qtbot, theme):
     window, floating, backend, settings, _, warnings = zio_app
     select_presentation(settings, theme)
     alpha = create_tool(backend, "甲乙丙丁")
@@ -65,15 +65,12 @@ def test_search_boxes_clear_independently_and_keep_their_own_text(zio_app, qtbot
     open_main("openCustomScriptsPage")
     custom_page = window.findChild(QObject, "customScriptsPage")
     custom = custom_page.findChild(QObject, "scriptListSearch")
-    preset = window.findChild(QObject, "presetListSearch")
     assert custom.property("text") == ""
     custom.setProperty("text", "甲乙丙丁")
     assert ids(backend.toolsModel) == [alpha.id]
     open_main("openPresetFunctionsPage")
-    assert preset.property("text") == ""
+    assert window.findChild(QObject, "presetListSearch") is None
     assert len(ids(backend.toolsModel)) > 0
-    preset.setProperty("text", "预设页自己的查询")
-    assert not ids(backend.toolsModel)
     open_main("openCustomScriptsPage")
     assert custom.property("text") == "甲乙丙丁"
     assert ids(backend.toolsModel) == [alpha.id]
@@ -91,21 +88,17 @@ def test_search_boxes_clear_independently_and_keep_their_own_text(zio_app, qtbot
     floating_search.setProperty("text", "悬浮窗")
     assert ids(floating.searchResultsModel) == [beta.id]
     assert custom.property("text") == "甲乙丙丁"
-    assert preset.property("text") == "预设页自己的查询"
     assert ids(backend.toolsModel) == [alpha.id]
     clear_search(floating_search, panel)
     assert set(ids(floating.searchResultsModel)) == {alpha.id, beta.id}
     floating_search.setProperty("text", "悬浮窗")
 
     open_main("openPresetFunctionsPage")
-    assert preset.property("text") == "预设页自己的查询"
-    clear_search(preset, window)
     assert len(ids(backend.toolsModel)) > 0
     assert custom.property("text") == "甲乙丙丁"
     assert floating_search.property("text") == "悬浮窗"
     open_main("openCustomScriptsPage")
     clear_search(custom, window)
     assert set(ids(backend.toolsModel)) == {alpha.id, beta.id}
-    assert preset.property("text") == ""
     assert floating_search.property("text") == "悬浮窗"
     assert not warnings, warnings

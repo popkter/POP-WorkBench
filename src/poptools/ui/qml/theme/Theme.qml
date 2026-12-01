@@ -45,6 +45,8 @@ QtObject {
     readonly property int captionControlWidth: 47
     readonly property int captionGlyphSize: 10
     readonly property int captionActionHeight: 28
+    readonly property int tooltipDelay: 1000
+    readonly property int tooltipMotionDuration: 140
     readonly property color sidebar: paletteColor("sidebar", chromeBackground)
     readonly property color workspaceBackground: paletteColor("workspaceBackground", darkMode ? surface : "#FBFCFE")
     readonly property color navigationHover: paletteColor("navigationHover", darkMode ? "#393B40" : "#E9EAEC")

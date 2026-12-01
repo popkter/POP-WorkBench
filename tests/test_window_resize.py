@@ -7,7 +7,17 @@ from ctypes import wintypes
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QMargins, QMetaObject, QObject, QSize, Qt, QUrl
+from PySide6.QtCore import (
+    QCoreApplication,
+    QEvent,
+    QMargins,
+    QMetaObject,
+    QObject,
+    QPoint,
+    QSize,
+    Qt,
+    QUrl,
+)
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtQml import QQmlComponent, QQmlEngine, QQmlExpression
 from PySide6.QtQuick import QQuickWindow
@@ -319,9 +329,10 @@ def terminal_title_item(window, name):
 
 @pytest.mark.gui
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows device title toolbar")
+@pytest.mark.parametrize("glass", [False, True])
 @pytest.mark.parametrize("window_width", [960, 1100])
 def test_device_picker_fits_caption_and_selects_devices(native_window, qtbot, tmp_path,
-                                                      monkeypatch, window_width):
+                                                      monkeypatch, window_width, glass):
     from poptools.infrastructure.android_device_service import AndroidDevice, AndroidDeviceService
     from poptools.infrastructure.config_store import ConfigStore
     from poptools.paths import AppPaths
@@ -333,6 +344,7 @@ def test_device_picker_fits_caption_and_selects_devices(native_window, qtbot, tm
     android = AndroidController(ConfigStore(AppPaths(tmp_path)), devices)
     window, _ = native_window
     window.resize(window_width, 640)
+    window.setProperty("testGlassMode", glass)
     window.setProperty("testAndroidBackend", android)
     window.setProperty("testSelectedScript", {
         "id": "test", "uses_android_device": True, "requires_android_device": True,
@@ -359,14 +371,22 @@ def test_device_picker_fits_caption_and_selects_devices(native_window, qtbot, tm
         user32.ClientToScreen(int(window.winId()), ctypes.byref(point))
         packed = (point.x & 0xFFFF) | ((point.y & 0xFFFF) << 16)
         assert user32.SendMessageW(int(window.winId()), 0x0084, 0, packed) == 1
+        tip = picker.findChild(QObject, "deviceSelectorHoverTip")
+        center = rect.center().toPoint()
+        QTest.mouseMove(window, center)
+        qtbot.waitUntil(lambda: tip.property("opened"))
+        for offset in (-4, 3, 0):
+            QTest.mouseMove(window, center + QPoint(offset, 1))
+            qtbot.wait(30)
+            assert tip.property("opened")
         QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=rect.center().toPoint())
+        assert tip.property("reveal") == 0
         popup = picker.findChild(QObject, "toolDevicePopup")
         qtbot.waitUntil(lambda: popup.property("opened"))
         assert popup.property("width") == 240
         assert popup.property("y") >= 40
         assert 0 <= popup.property("x") <= window.width() - popup.property("width")
-        with qtbot.waitSignal(window.frameSwapped):
-            window.update()
+        window.grabWindow()
         row = terminal_title_item(window, "deviceRow_B")
         row_rect = row.mapRectToItem(window.contentItem(), row.boundingRect())
         QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=row_rect.center().toPoint())

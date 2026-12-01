@@ -45,7 +45,7 @@ Rectangle {
     property bool sharedCardBackground: false
     property bool showHeading: true
     readonly property bool cardTypography: sharedCardBackground || decadeCardLayout
-    readonly property real panelPadding: decadeCardLayout ? LauncherStyle.decadeCardPadding : compactLayout ? Theme.space8 : Theme.detailPanelPadding
+    property real panelPadding: decadeCardLayout ? LauncherStyle.decadeCardPadding : compactLayout ? Theme.space8 : Theme.detailPanelPadding
     property real minimumFormReservedHeight: Theme.detailFormReservedHeight
     readonly property bool narrowManagementLayout: allowManagement && width < Theme.detailCompactWidth
     readonly property bool compactConsoleActions: consolePanel.width < (splitConsole ? 560 : 458)

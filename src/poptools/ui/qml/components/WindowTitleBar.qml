@@ -75,11 +75,12 @@ Item {
     }
 
     component ChromeAction: PrimaryButton {
+        captionAction: true
         implicitHeight: Theme.captionActionHeight
         compact: false
         showHoverTips: false
-        color: hovered || pressed ? _visualPalette.navigationHover : "transparent"
-        foregroundColor: _visualPalette.chromeForeground
+        color: (hovered || pressed) && !captionHighlight ? _visualPalette.navigationHover : "transparent"
+        foregroundColor: captionHighlight ? _visualPalette.primaryText : _visualPalette.chromeForeground
         border.width: 0
         radius: Theme.radiusTiny
         labelFontSize: Theme.fontSupporting
@@ -205,6 +206,7 @@ Item {
             Layout.preferredHeight: Theme.captionActionHeight
             Layout.leftMargin: Theme.space8
             compact: true
+            captionAction: true
             controller: root.androidBackend
             toolId: root.selectedScript.id || ""
             requiredDevice: !!root.selectedScript.requires_android_device
@@ -257,6 +259,7 @@ Item {
             Layout.preferredWidth: 210
             Layout.preferredHeight: Theme.captionActionHeight
             compact: true
+            captionAction: true
             controller: root.androidBackend
             toolId: root.selectedScript.id || ""
             requiredDevice: true
@@ -268,6 +271,7 @@ Item {
             Layout.preferredWidth: 190
             Layout.preferredHeight: Theme.captionActionHeight
             visible: root.presetActionsVisible && !root.recordingSelected
+            captionAction: true
             backend: root.presetToolController ? root.presetToolController.scrcpyDisplays : null
         }
     }

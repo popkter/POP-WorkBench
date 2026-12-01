@@ -73,6 +73,50 @@ def find_item(parent, name):
 
 @pytest.mark.gui
 @pytest.mark.parametrize("vertical", [False, True])
+def test_terminal_tab_has_equal_padding(qapp, qtbot, tmp_path, vertical):
+    paths = AppPaths(tmp_path)
+    controller = DeveloperConsoleController(PythonEnvironment(paths, ConfigStore(paths)))
+    engine = QQmlEngine()
+    engine.rootContext().setContextProperty("backend", controller)
+    component = QQmlComponent(engine)
+    component.setData(b'''
+import QtQuick
+import QtQuick.Controls
+import "components"
+
+ApplicationWindow {
+    id: host
+    width: 500; height: 160; visible: true
+    property bool verticalTabs: false
+    TerminalTabBar {
+        width: 220
+        height: vertical ? parent.height : implicitHeight
+        vertical: host.verticalTabs
+        controller: backend
+    }
+}
+''', QUrl.fromLocalFile(str(package_root() / "ui/qml/TabPaddingHarness.qml")))
+    window = component.create()
+    try:
+        assert isinstance(window, QQuickWindow), [error.toString() for error in component.errors()]
+        window.setProperty("verticalTabs", vertical)
+        assert QTest.qWaitForWindowExposed(window)
+        tab = find_item(window.contentItem(), "terminalTab_" + controller.activeTerminalTabId)
+        content = find_item(tab, "terminalTabContent")
+        qtbot.waitUntil(lambda: content.width() > 0)
+        bounds = content.mapRectToItem(tab, content.boundingRect())
+        assert bounds.left() == bounds.top() == 5
+        assert tab.width() - bounds.right() == 5
+        assert tab.height() - bounds.bottom() == 5
+    finally:
+        if window:
+            window.close()
+            window.deleteLater()
+        controller.shutdown()
+
+
+@pytest.mark.gui
+@pytest.mark.parametrize("vertical", [False, True])
 def test_drag_ungrouped_terminal_tabs_together_creates_group(terminal_workspace, qtbot, vertical):
     window, controller = terminal_workspace
     controller.setTerminalTabLayout("vertical" if vertical else "horizontal")

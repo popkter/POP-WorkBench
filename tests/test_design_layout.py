@@ -74,7 +74,8 @@ ApplicationWindow {
             assert label_cell.x() > 0 and field.y() > 0
             assert label.property("truncated")
             assert label.width() <= label_cell.width()
-            assert label.y() + label.height() / 2 == pytest.approx(field.height() / 2)
+            label_center = label.mapToItem(label_cell, label.width() / 2, label.height() / 2)
+            assert label_center.y() == pytest.approx(field.height() / 2)
             assert row.height() == (88 if kind == "multiline" else 42)
             assert field.height() == row.height() - 2
             control = field.property("item")

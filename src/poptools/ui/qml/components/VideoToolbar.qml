@@ -16,6 +16,7 @@ RowLayout {
     readonly property bool ready: controller !== null && controller.loaded
 
     component Action: PrimaryButton {
+        captionAction: root.chrome
         Layout.preferredWidth: 32
         implicitHeight: root.chrome ? Theme.captionActionHeight : Theme.controlHeight
         Layout.preferredHeight: root.chrome ? Theme.captionActionHeight : 30
@@ -27,8 +28,9 @@ RowLayout {
         disabledOpacity: root.chrome ? 0.4 : 1
         glyphSize: 20
         border.width: 0
-        color: hovered ? _visualPalette.navigationHover : "transparent"
-        foregroundColor: root.chrome ? _visualPalette.chromeForeground : _visualPalette.textPrimary
+        color: hovered && !captionHighlight ? _visualPalette.navigationHover : "transparent"
+        foregroundColor: captionHighlight ? _visualPalette.primaryText
+            : root.chrome ? _visualPalette.chromeForeground : _visualPalette.textPrimary
         Accessible.name: text
     }
     Action {
@@ -148,7 +150,9 @@ RowLayout {
         compact: false
         labelFontSize: Theme.fontSupporting
         enabled: root.controller !== null
-        foregroundColor: root.controller && root.controller.listVisible
+        captionSelected: !!root.controller && root.controller.listVisible
+        foregroundColor: captionHighlight ? _visualPalette.primaryText
+            : root.controller && root.controller.listVisible
             ? _visualPalette.primary : _visualPalette.textSecondary
         onClicked: root.controller.toggleList()
     }
@@ -178,7 +182,9 @@ RowLayout {
         running: root.controller && root.controller.busy
         opacity: running ? 1 : 0
     }
-    Text {
+    HoverTips {
+        id: preparationTip
+        anchors.fill: undefined
         objectName: "videoPreviewPreparationStatus"
         property bool preparing: root.controller && root.controller.previewOptimizing
         property bool browsing: root.controller
@@ -186,16 +192,21 @@ RowLayout {
             && root.controller.previewApproximate
         visible: root.mode === "file" && root.ready && (preparing || browsing)
         Layout.maximumWidth: 150
-        text: preparing ? "正在准备流畅预览…" : "快速浏览"
-        color: _visualPalette.textSecondary
-        font.pixelSize: Theme.fontSupporting
-        elide: Text.ElideRight
-        Accessible.name: text
-        ToolTip.visible: preparationHover.hovered
-        ToolTip.delay: 500
-        ToolTip.text: preparing
+        implicitWidth: preparationLabel.implicitWidth
+        implicitHeight: preparationLabel.implicitHeight
+        hovered: preparationHover.hovered
+        text: preparing
             ? "正在后台准备高清预览。可继续拖动和播放；完成后快速定位会更流畅。"
             : "快速拖动时显示邻近的清晰画面，停止移动后自动精确定位。"
+        Accessible.name: preparationLabel.text
+        foreground: Text {
+            id: preparationLabel
+            anchors.fill: parent
+            text: preparationTip.preparing ? "正在准备流畅预览…" : "快速浏览"
+            color: _visualPalette.textSecondary
+            font.pixelSize: Theme.fontSupporting
+            elide: Text.ElideRight
+        }
         HoverHandler { id: preparationHover }
     }
 }
